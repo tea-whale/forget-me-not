@@ -13,11 +13,11 @@
 | 会话工作区 | `D:\Testdsh` |
 | 仓库根目录 | `D:\Testdsh\chat-demo`（在 Workspace 内，可直接读写） |
 | 分支 | `feat/memory-rag-usage`（与 `main` 同步） |
-| 当前提交 | `990afdb fix(android): accept image/* and sniff real image format; add diagnostics panel` + 本地未提交改动（1.1.9） |
-| 版本 | `package.json` → `1.1.9`，`android/build-apk.ps1` → `$VersionCode = '11'` |
+| 当前提交 | 见 `git log -1`（1.2.0 为打包与记忆注入修复） |
+| 版本 | `package.json` → `1.2.0`，`android/build-apk.ps1` → `$VersionCode = '12'` |
 | 远程 | `origin` = https://github.com/tea-whale/forget-me-not.git ，`upstream` = deepseek-ai/chat-demo |
-| 线上包 | https://github.com/tea-whale/forget-me-not/releases/tag/v1.1.7 |
-| 桌面 APK | `C:\Users\Windows\OneDrive\Desktop\Forget Me Not v1.1.9.apk`（桌面被 OneDrive 接管；1.1.8/1.1.9 尚未发布） |
+| 线上包 | https://github.com/tea-whale/forget-me-not/releases/tag/v1.1.9 （1.2.0 随后发） |
+| 桌面 APK | `C:\Users\Windows\OneDrive\Desktop\Forget Me Not v1.2.0.apk`（桌面被 OneDrive 接管） |
 
 不在工作区里、但构建要用到的：
 
@@ -232,3 +232,16 @@ pwsh -File D:\Testdsh\_work\release-1.1.7.ps1
   `files-api-2025-04-14` beta 头。
 - `LICENSE` / `NOTICE`：上游是 MIT，fork 必须保留版权与许可声明。
 - `SAFETY_CHECK = { level: 'low' }`（用户明确要求下调的；若要公开分发，建议改回 `high`）。
+
+### 打包安全（1.2.0 起）
+
+- `aapt2 link` **不要**加 `--debug-mode`：那会把 `android:debuggable="true"` 写进包，
+  拿到手机的人可以 `adb shell run-as com.teawhale.chatdemo` 读私有目录，
+  WebView 里明文存的 API Key 直接暴露。
+- `AndroidManifest.xml` 保持 `android:allowBackup="false"`，避免云备份把 Key 一起带走。
+- 目前仍用 `D:\Android\debug.keystore` 签名（debug 证书全局相同，谁都能签同名覆盖包）。
+  真正对外分发前应换成私有 release keystore；**换证书 = 无法覆盖安装**，
+  必须先让用户「导出聊天记录 + 导出记忆」，卸载重装后再导入。
+- `latest_reminder` 的 content 必须是 `日期,星期,地点,平台,语言`（见
+  https://api-docs.deepseek.com/guides/latest_reminder ），格式不符会 400。
+  长期记忆的召回文本拼在本轮 user 消息末尾，既不违规也不破坏 system 前缀缓存。

@@ -1030,9 +1030,20 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             : undefined,
         }
         if (memory?.recall) {
-          // Ephemeral recall is only added to this request, never replayed as historical reminders.
+          // latest_reminder 的 content 必须是「日期,星期,地点,平台,语言」，塞自由文本会被服务端
+          // 判为格式非法（400）。记忆只加到本轮 user 消息末尾：不污染历史轮次，也不改 system
+          // 前缀，缓存照常命中。
           const questionIndex = messages.findLastIndex((message) => message.role === 'user')
-          messages.splice(questionIndex, 0, { role: 'latest_reminder', content: memory.recall })
+          const question = messages[questionIndex]
+          if (question?.role === 'user') {
+            messages[questionIndex] =
+              typeof question.content === 'string'
+                ? { ...question, content: `${question.content}\n\n${memory.recall}` }
+                : {
+                    ...question,
+                    content: [...question.content, { type: 'text', text: memory.recall }],
+                  }
+          }
         }
         const capabilities = chatCapabilities(initial.search ?? false)
         const events = streamMemoryMessage(

@@ -17,7 +17,7 @@ $Keystore = [IO.Path]::GetFullPath((Join-Path $Sdk '..\debug.keystore'))
 $VersionName = (Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
 if (-not $VersionName) { throw 'Cannot read version from package.json' }
 # Android 的 versionCode 必须是整数，每发一版加 1
-$VersionCode = '11'
+$VersionCode = '12'
 $MinSdk = '26'
 $TargetSdk = '34'
 
@@ -61,7 +61,6 @@ Invoke-Step 'Link resources (aapt2 link)' {
     --target-sdk-version $TargetSdk `
     --version-code $VersionCode `
     --version-name $VersionName `
-    --debug-mode `
     (Join-Path $Build 'res.zip')
 }
 
